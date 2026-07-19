@@ -6,18 +6,17 @@ import ResultScreen from './components/ResultScreen';
 import './App.css';
 
 function App() {
-  // 화면의 흐름을 관리합니다: 'start'(대문) -> 'quiz'(문제풀이) -> 'result'(끝)
   const [appState, setAppState] = useState('start'); 
   const [quizzes, setQuizzes] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // 앱이 켜질 때 퀴즈 데이터(백엔드 API)를 미리 싹 가져옵니다.
   useEffect(() => {
     const fetchQuizzes = async () => {
       try {
         const backendUrl = import.meta.env.VITE_API_BASE_URL;
         const response = await axios.get(`${backendUrl}/api/quiz`);
-        if (response.data.success) {
+        // 데이터가 성공적으로 오고 배열이 비어있지 않을 때만 저장
+        if (response.data.success && response.data.data) {
           setQuizzes(response.data.data);
         }
       } catch (error) {
@@ -29,24 +28,27 @@ function App() {
     fetchQuizzes();
   }, []);
 
+  // 1. 로딩 중일 때
   if (loading) return <div className="loading-screen">잠시만 기다려주세요! 🚀</div>;
+
+  // 2. 데이터가 없는데 퀴즈 화면으로 넘어가려 할 때를 대비한 방어 코드
+  if (appState === 'quiz' && quizzes.length === 0) {
+    return <div className="loading-screen">퀴즈를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.</div>;
+  }
 
   return (
     <div className="app-container">
-      {/* 1. 시작 화면 */}
       {appState === 'start' && (
         <StartScreen onStart={() => setAppState('quiz')} />
       )}
       
-      {/* 2. 문제 풀이 화면 */}
-      {appState === 'quiz' && (
+      {appState === 'quiz' && quizzes.length > 0 && (
         <QuizScreen 
           quizzes={quizzes} 
           onComplete={() => setAppState('result')} 
         />
       )}
       
-      {/* 3. 최종 결과 화면 */}
       {appState === 'result' && (
         <ResultScreen onRestart={() => setAppState('start')} />
       )}

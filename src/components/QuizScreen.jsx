@@ -2,7 +2,7 @@ import { useState, useRef } from 'react';
 import axios from 'axios';
 
 export default function QuizScreen({ quizzes, onComplete }) {
-  const [currentIndex, setCurrentIndex] = useState(0); // 현재 문제 번호 (0부터 시작)
+  const [currentIndex, setCurrentIndex] = useState(0); 
   const [recordingId, setRecordingId] = useState(null);
   const [isUploading, setIsUploading] = useState(false);
   const [aiResponse, setAiResponse] = useState({ text: '', audio: '' });
@@ -10,8 +10,14 @@ export default function QuizScreen({ quizzes, onComplete }) {
   const mediaRecorderRef = useRef(null);
   const audioChunksRef = useRef([]);
 
-  // 전체 퀴즈 목록 중, 현재 순서에 해당하는 딱 1개의 문제만 가져옵니다.
-  const currentQuiz = quizzes[currentIndex];
+  // --- [수정된 부분] 데이터가 있을 때만 안전하게 가져옵니다 ---
+  const currentQuiz = quizzes && quizzes.length > 0 ? quizzes[currentIndex] : null;
+
+  // 퀴즈 데이터가 로딩되지 않았다면 안전하게 로딩 화면을 보여줍니다.
+  if (!currentQuiz) {
+    return <div className="loading-screen">문제를 불러오는 중입니다... 🚀</div>;
+  }
+  // ----------------------------------------------------
 
   const startRecording = async (quizId) => {
     try {
@@ -63,20 +69,18 @@ export default function QuizScreen({ quizzes, onComplete }) {
     }
   };
 
-  // [핵심] 다음 문제로 넘어가기 버튼을 눌렀을 때 실행되는 함수
   const handleNext = () => {
-    setAiResponse({ text: '', audio: '' }); // 피드백 화면 지우기
+    setAiResponse({ text: '', audio: '' });
     if (currentIndex < quizzes.length - 1) {
-      setCurrentIndex(currentIndex + 1); // 다음 문제로 이동
+      setCurrentIndex(currentIndex + 1);
     } else {
-      onComplete(); // 마지막 문제라면 '결과 화면'으로 넘어가도록 신호 보내기
+      onComplete();
     }
   };
 
   return (
     <div>
       <div className="quiz-card">
-        {/* 몇 번째 문제인지 표시 */}
         <h2 style={{ color: '#29b6f6', marginBottom: '10px' }}>
           문제 {currentIndex + 1} / {quizzes.length}
         </h2>
@@ -86,7 +90,6 @@ export default function QuizScreen({ quizzes, onComplete }) {
           <img src={currentQuiz.hintImage} alt="힌트" className="quiz-image" />
         )}
         
-        {/* 채점 완료 후: 피드백과 '다음' 버튼 보여주기 */}
         {aiResponse.text ? (
           <div style={{ marginTop: '20px' }}>
             <div className="feedback-box">
@@ -98,7 +101,6 @@ export default function QuizScreen({ quizzes, onComplete }) {
             </button>
           </div>
         ) : (
-          /* 채점 전: 마이크 버튼 보여주기 */
           <div className="button-group" style={{ marginTop: '15px' }}>
             {isUploading ? (
               <button className="btn loading" disabled>채점 중이에요... ⌛</button>
